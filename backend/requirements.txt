@@ -62,3 +62,4 @@ uvicorn==0.34.0
 fastapi==0.115.12
 python-jose==3.3.0
 passlib==1.7.4
+ImageHash==4.3.2
