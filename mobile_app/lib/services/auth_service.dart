@@ -6,7 +6,7 @@ import 'session_service.dart';
 
 class AuthService {
   static const String baseUrl =
-      'http://192.168.100.82:8000';
+      'https://smart-damage-system.onrender.com';
 
   // ==================================================
   // LOGIN

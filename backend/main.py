@@ -1,3 +1,5 @@
+
+
 from datetime import datetime, timedelta, timezone
 
 from typing import Optional
@@ -50,6 +52,8 @@ import shutil
 import uuid
 
 import imagehash
+import cloudinary
+import cloudinary.uploader
 
 from database import engine, SessionLocal
 
@@ -153,7 +157,12 @@ security = HTTPBearer()
 
 # ==================================================
 
-
+cloudinary.config(
+    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
+    api_key=os.getenv("CLOUDINARY_API_KEY"),
+    api_secret=os.getenv("CLOUDINARY_API_SECRET"),
+    secure=True,
+)
 
 # Reports within this geographical distance are
 
@@ -2975,7 +2984,30 @@ async def create_report(
 
 
         # ------------------------------------------
-        # 17. SAVE NEW UNIQUE REPORT
+        # 17. UPLOAD UNIQUE IMAGE TO CLOUDINARY
+        # ------------------------------------------
+
+        try:
+            cloudinary_result = cloudinary.uploader.upload(
+                file_location,
+                folder="smart_damage/reports",
+                resource_type="image",
+            )
+            cloud_image_url = cloudinary_result["secure_url"]
+
+        except Exception:
+            if file_location and os.path.exists(file_location):
+                os.remove(file_location)
+
+            file_location = None
+
+            raise HTTPException(
+                status_code=500,
+                detail="Unable to store damage image in cloud storage.",
+            )
+
+        # ------------------------------------------
+        # 18. SAVE NEW UNIQUE REPORT
         # ------------------------------------------
 
         new_report = DamageReport(
@@ -2991,7 +3023,7 @@ async def create_report(
             latitude=latitude,
             longitude=longitude,
 
-            image_path=file_location,
+            image_path=cloud_image_url,
             image_hash=new_image_hash,
 
             prediction=result,
@@ -3039,6 +3071,14 @@ async def create_report(
         db.commit()
 
         db.refresh(new_report)
+
+        # Cloudinary now holds the permanent image.
+        # Delete the temporary local copy used by Pillow,
+        # CNN inference and perceptual hashing.
+        if file_location and os.path.exists(file_location):
+            os.remove(file_location)
+
+        file_location = None
 
         return {
             "duplicate_detected": False,
