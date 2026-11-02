@@ -2687,19 +2687,10 @@ async def create_report(
 
         except Exception:
 
-
-
             if (
-
-                file_location
-
-                and os.path.exists(
-
                     file_location
-
-                )
-
-            ):
+                    and os.path.exists(file_location)
+                ):
 
 
 
@@ -2995,7 +2986,14 @@ async def create_report(
             )
             cloud_image_url = cloudinary_result["secure_url"]
 
-        except Exception:
+        except Exception as error:
+
+            print(
+                f"CLOUDINARY UPLOAD ERROR: "
+                f"{type(error).__name__}: {error}",
+                flush=True,
+            )
+
             if file_location and os.path.exists(file_location):
                 os.remove(file_location)
 
